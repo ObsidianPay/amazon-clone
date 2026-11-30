@@ -1,6 +1,16 @@
-.next
-next-env.d.ts
-node_modules
-yarn.lock
+# Package Managers
 package-lock.json
-public
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# shadcn-svelte components are generated and updated by its CLI
+src/lib/components/ui/
+
+# Editor/CI config keeps its own formatting
+.github/
+.vscode/

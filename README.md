@@ -8,7 +8,7 @@
 </h1>
 
 <h4 align="center">
-   Amazon Clone created with Next.JS</a>.
+   Amazon Clone created with SvelteKit</a>.
 </h4>
 
 <p align="center">
@@ -26,15 +26,15 @@
   <a href="#license">License</a>
 </p>
 
-![Homepage Screenshot](public/screenshots/home.png?raw=true "Homepage Screenshot")
+![Homepage Screenshot](static/screenshots/home.png?raw=true 'Homepage Screenshot')
 
 ---
 
-![Order Screenshot](public/screenshots/order.png?raw=true "Order Screenshot")
+![Order Screenshot](static/screenshots/order.png?raw=true 'Order Screenshot')
 
 ---
 
-![Stripe Screenshot](public/screenshots/stripe.png?raw=true "Stripe Screenshot")
+![Stripe Screenshot](static/screenshots/stripe.png?raw=true 'Stripe Screenshot')
 
 ---
 
@@ -46,37 +46,87 @@ Here is a working live demo [here](https://amazon-clone-martstech.vercel.app/)
 
 ## Key Features
 
-- Payment Processing
-- Authentication
-- API Product Data Fetchcing
-- Orders Stored in Database using Webhook
-- Persist App State
+- Payment Processing (Stripe card payments, Stripe-hosted Checkout, cash on delivery)
+- Authentication (email/password with verification, Google) with httpOnly session cookies
+- Server-side rendering of the product catalogue
+- Orders Stored in Firestore
+- Persisted Cart and Bookmarks
+- Validated forms with progressive enhancement
 - Responsive Design
-- Cart
-- Bookmarks
 - Animations
 
 ---
 
 ## Key Technologies
 
-- Next.JS
+- SvelteKit 3 + Svelte 5 (runes)
+- shadcn-svelte + Tailwind CSS 4
+- Superforms + Zod
+- Firebase Auth / Firestore (client SDK + Admin SDK)
 - Stripe
-- Firebase
-- TailwindCSS
-- Mobx
-- Webhooks
-- NextAuth
 - Fake Store API
+
+---
+
+## Architecture
+
+The server follows a CQRS layout, wired together in `src/lib/server/container.ts`:
+
+```
+src/
+├── env.ts                      # typed environment variables ($app/env/public|private)
+├── hooks.server.ts             # composes middleware with sequence()
+├── lib/
+│   ├── types/
+│   │   ├── domain/             # Product, Order, UserDetails, SessionUser
+│   │   ├── requests/           # Zod schemas + inferred request/form types
+│   │   └── responses/          # API and form response shapes
+│   ├── domain/                 # pure rules shared by browser and server (Pricing, ...)
+│   ├── server/
+│   │   ├── cqrs/               # CommandBus / QueryBus
+│   │   ├── commands/           # state changes (CreateSession, PlaceCashOrder, ...)
+│   │   ├── queries/            # reads (ListProducts, ListOrders, ...)
+│   │   ├── services/           # SessionService, PaymentService, CartPricingService
+│   │   ├── repositories/       # Product, User and Order repositories
+│   │   ├── infrastructure/     # Firebase Admin, Stripe and Fake Store clients
+│   │   ├── middleware/         # Authentication + route guard (by route id)
+│   │   └── http/               # adapters for +server.ts endpoints and load functions
+│   ├── client/                 # ApiClient, AuthClient, PaymentClient, CheckoutController
+│   ├── stores/                 # cart, bookmarks and UI state (rune classes)
+│   └── components/             # app components; ui/ is managed by the shadcn-svelte CLI
+└── routes/                     # pages, form actions and /api endpoints
+```
+
+- **Reads** happen in server `load` functions that dispatch queries, so pages are server-rendered.
+- **Writes** go through form actions (Superforms) or `/api` endpoints that dispatch commands.
+- Cart prices are re-checked on the server before anything reaches Stripe or Firestore.
 
 ---
 
 ## Setup
 
-Clone this repo to your desktop and run `yarn install` to install all the dependencies.
-Then run `yarn dev` to start the application locally
+Clone this repo and run `yarn install` to install all the dependencies.
 
-Change the .env.example file to .env.local and fill the empty fields
+Copy `.env.example` to `.env` and fill in the values:
+
+- Firebase web app config (`PUBLIC_FIREBASE_*`) with the **Email/Password** and **Google** sign-in providers enabled
+- A Firebase service account (`FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`) for the Admin SDK
+- Stripe keys (`PUBLIC_STRIPE_PUBLIC_KEY`, `STRIPE_SECRET_KEY`)
+
+Then run `yarn dev` to start the application locally at http://localhost:5173.
+
+| Script           | Description                    |
+| ---------------- | ------------------------------ |
+| `yarn dev`       | Start the dev server           |
+| `yarn build`     | Build for production           |
+| `yarn preview`   | Preview the production build   |
+| `yarn run check` | Type-check with `svelte-check` |
+| `yarn run lint`  | Prettier + ESLint              |
+| `yarn test-all`  | Lint, type-check and build     |
+
+> Use `yarn run check` rather than `yarn check`, which is a built-in Yarn command.
+
+To add more shadcn-svelte components, use the CLI: `npx shadcn-svelte@latest add <component>`.
 
 Test card: 4242 4242 4242 4242
 
